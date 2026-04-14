@@ -10,8 +10,6 @@ namespace Fatkhlislamov_Glazki_save
     public partial class AgentsPage : Page
     {
         private List<Agent> _allAgents = new List<Agent>();
-
-        // Переменные точь-в-точь как у друга
         private List<Agent> _filteredAgents;
         private int pageSize = 10;
         private int currentPage = 1;
@@ -20,95 +18,85 @@ namespace Fatkhlislamov_Glazki_save
         {
             InitializeComponent();
             CBSort.SelectedIndex = 0;
-            LoadAgentTypesFilter();
-            UpdateAgentList();
+            CBFiltr.SelectedIndex = 0;
+            UpdateAgents();
         }
 
-        private void LoadAgentTypesFilter()
+        private void UpdateAgents()
         {
-            try
+            var currentAgent = FatkhlislamovEntities.GetContext().Agent.ToList();
+
+            if (CBSort.SelectedIndex == 1)
             {
-                var types = FatkhlislamovEntities.GetContext().AgentType.OrderBy(t => t.Title).ToList();
-
-                CBFiltr.Items.Clear();
-                CBFiltr.Items.Add(new ComboBoxItem { Content = "Все типы" });
-
-                foreach (var type in types)
-                {
-                    CBFiltr.Items.Add(new ComboBoxItem { Content = type.Title });
-                }
-
-                CBFiltr.SelectedIndex = 0;
+                currentAgent = currentAgent.OrderBy(a => a.Title).ToList();
             }
-            catch (Exception ex)
+            if (CBSort.SelectedIndex == 2)
             {
-                MessageBox.Show("Ошибка загрузки типов агентов:\n" + ex.Message, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                currentAgent = currentAgent.OrderByDescending(a => a.Title).ToList();
             }
-        }
-
-        private void UpdateAgentList()
-        {
-            try
+            if (CBSort.SelectedIndex == 3)
             {
-                _allAgents = FatkhlislamovEntities.GetContext().Agent.Include(a => a.AgentType).Include(a => a.ProductSale).ToList();
-                ApplyFilters();
+                currentAgent = currentAgent.OrderBy(a => a.Discount).ToList();
             }
-            catch (Exception ex)
+            if (CBSort.SelectedIndex == 4)
             {
-                MessageBox.Show("Ошибка загрузки агентов:\n" + ex.Message, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                currentAgent = currentAgent.OrderByDescending(a => a.Discount).ToList();
             }
-        }
-
-        private void ApplyFilters()
-        {
-            if (_allAgents == null) return;
-            IEnumerable<Agent> agents = _allAgents;
-
-            //-ПОИСК
-            string searchText = TBSearch?.Text?.Trim().ToLower() ?? "";
-            if (!string.IsNullOrEmpty(searchText))
+            if (CBSort.SelectedIndex == 5)
             {
-                agents = agents.Where(a =>
-                    (!string.IsNullOrWhiteSpace(a.Title) && a.Title.ToLower().Contains(searchText)) ||
-                    (!string.IsNullOrWhiteSpace(a.Email) && a.Email.ToLower().Contains(searchText)) ||
-                    (!string.IsNullOrWhiteSpace(a.Phone) && a.Phone.ToLower().Contains(searchText))
-                );
+                currentAgent = currentAgent.OrderBy(a => a.Priority).ToList();
+            }
+            if (CBSort.SelectedIndex == 6)
+            {
+                currentAgent = currentAgent.OrderByDescending(a => a.Priority).ToList();
             }
 
-            //-ФИЛЬТРАЦИЯ
-            if (CBFiltr?.SelectedIndex > 0 && CBFiltr.SelectedItem is ComboBoxItem selectedType)
+            if (CBFiltr.SelectedIndex == 1)
             {
-                string typeName = selectedType.Content?.ToString() ?? "";
-                if (!string.IsNullOrEmpty(typeName))
-                {
-                    agents = agents.Where(a => a.AgentType != null && a.AgentType.Title == typeName);
-                }
+                currentAgent = currentAgent.Where(a => a.AgentType.Title == "ЗАО").ToList();
+            }
+            if (CBFiltr.SelectedIndex == 2)
+            {
+                currentAgent = currentAgent.Where(a => a.AgentType.Title == "МКК").ToList();
+            }
+            if (CBFiltr.SelectedIndex == 3)
+            {
+                currentAgent = currentAgent.Where(a => a.AgentType.Title == "МФО").ToList();
+            }
+            if (CBFiltr.SelectedIndex == 4)
+            {
+                currentAgent = currentAgent.Where(a => a.AgentType.Title == "ОАО").ToList();
+            }
+            if (CBFiltr.SelectedIndex == 5)
+            {
+                currentAgent = currentAgent.Where(a => a.AgentType.Title == "ООО").ToList();
+            }
+            if (CBFiltr.SelectedIndex == 6)
+            {
+                currentAgent = currentAgent.Where(a => a.AgentType.Title == "ПАО").ToList();
             }
 
-            //---
-            // СОРТИРОВКА CBSort
-            if (CBSort.SelectedIndex == 1) agents = agents.OrderBy(a => a.Title);
-            if (CBSort.SelectedIndex == 2) agents = agents.OrderByDescending(a => a.Title);
-            if (CBSort.SelectedIndex == 3) agents = agents.OrderBy(a => a.Discount);
-            if (CBSort.SelectedIndex == 4) agents = agents.OrderByDescending(a => a.Discount);
-            if (CBSort.SelectedIndex == 5) agents = agents.OrderBy(a => a.Priority);
-            if (CBSort.SelectedIndex == 6) agents = agents.OrderByDescending(a => a.Priority);
-            //---
+            string digits = new string(TBSearch.Text.Where(char.IsDigit).ToArray());
 
-            // Сохраняем в переменную друга и вызываем его метод
-            _filteredAgents = agents.ToList();
+            currentAgent = currentAgent
+            .Where(a =>
+                a.Title.ToLower().Contains(TBSearch.Text.ToLower()) ||
+                (!string.IsNullOrEmpty(digits) && new string(a.Phone.Where(char.IsDigit).ToArray()).Contains(digits)) ||
+                (a.Email != null && a.Email.ToLower().Contains(TBSearch.Text.ToLower()))
+                )
+            .ToList();
+
+            _filteredAgents = currentAgent;
             currentPage = 1;
             ChangePage();
         }
 
-        // МЕТОД ДРУГА
         private void ChangePage()
         {
-            if (_filteredAgents == null) return;
-
             PageListBox.Items.Clear();
 
             int totalPages = (_filteredAgents.Count + pageSize - 1) / pageSize;
+            if (totalPages == 0) totalPages = 1;
 
             for (int i = 1; i <= totalPages; i++)
             {
@@ -118,10 +106,10 @@ namespace Fatkhlislamov_Glazki_save
             PageListBox.SelectedItem = currentPage;
 
             var agentsPage = _filteredAgents.Skip((currentPage - 1) * pageSize).Take(pageSize).ToList();
+
             AgentListView.ItemsSource = agentsPage;
         }
 
-        // КНОПКИ И СОБЫТИЯ ДРУГА
         private void LeftDirButton_Click(object sender, RoutedEventArgs e)
         {
             if (currentPage > 1)
@@ -150,8 +138,77 @@ namespace Fatkhlislamov_Glazki_save
             }
         }
 
-        private void TBSearch_TextChanged(object sender, TextChangedEventArgs e) => ApplyFilters();
-        private void CBSort_SelectionChanged(object sender, SelectionChangedEventArgs e) => ApplyFilters();
-        private void CBFiltr_SelectionChanged(object sender, SelectionChangedEventArgs e) => ApplyFilters();
+        private void TBSearch_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            UpdateAgents();
+        }
+
+        private void CBSort_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            UpdateAgents();
+        }
+
+        private void CBFiltr_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            UpdateAgents();
+        }
+
+        private void EditButton_Click(object sender, RoutedEventArgs e)
+        {
+            Agent selected = (sender as Button).DataContext as Agent;
+
+            if (selected != null)
+            {
+                Manager.MainFrame.Navigate(new AddEditPage(selected));
+            }
+        }
+
+        private void AddButton_Click(object sender, RoutedEventArgs e)
+        {
+            Manager.MainFrame.Navigate(new AddEditPage(null));
+        }
+
+        private void Page_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if (Visibility == Visibility.Visible)
+            {
+                FatkhlislamovEntities.GetContext().ChangeTracker.Entries().ToList().ForEach(p => p.Reload());
+                UpdateAgents();
+            }
+        }
+        private void ChangePriorityButton_Click(object sender, RoutedEventArgs e)
+        {
+            var selectedAgents = AgentListView.SelectedItems.Cast<Agent>().ToList();
+            int maxPriority = selectedAgents.Max(a => a.Priority);
+            PriorityWindow window = new PriorityWindow(maxPriority);
+
+            if (window.ShowDialog() == true)
+            {
+                int newPriority = window.NewPriority;
+                foreach (Agent agent in selectedAgents)
+                {
+                    agent.Priority = newPriority;
+                    AgentPriorityHistory history = new AgentPriorityHistory
+                    {
+                        AgentID = agent.ID,
+                        ChangeDate = DateTime.Now,
+                        PriorityValue = newPriority
+                    };
+                    FatkhlislamovEntities.GetContext().AgentPriorityHistory.Add(history);
+                }
+                FatkhlislamovEntities.GetContext().SaveChanges();
+                UpdateAgents();
+                MessageBox.Show("Приоритет изменен");
+                AgentListView.SelectedItems.Clear();
+            }
+        }
+
+        private void AgentsListView_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (AgentListView.SelectedItems.Count >= 2)
+                ChangePriorityButton.Visibility = Visibility.Visible;
+            else
+                ChangePriorityButton.Visibility = Visibility.Collapsed;
+        }
     }
 }
