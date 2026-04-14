@@ -11,7 +11,7 @@ namespace Fatkhlislamov_Glazki_save
 {
     using System;
     using System.Collections.Generic;
-    
+
     public partial class Agent
     {
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2214:DoNotCallOverridableMethodsInConstructors")]
@@ -21,68 +21,64 @@ namespace Fatkhlislamov_Glazki_save
             this.ProductSale = new HashSet<ProductSale>();
             this.Shop = new HashSet<Shop>();
         }
-    
+
         public int ID { get; set; }
         public int AgentTypeID { get; set; }
         public string Title { get; set; }
         public string Email { get; set; }
         public string Phone { get; set; }
         public string Logo { get; set; }
+        public string Address { get; set; }
+        public int Priority { get; set; }
+        public string DirectorName { get; set; }
+        public string INN { get; set; }
+        public string KPP { get; set; }
 
-        public string LogoPath
+        public string AgentPhotoPath
         {
             get
             {
-                if (string.IsNullOrWhiteSpace(Logo))
+                if (Logo == null)
+                {
                     return null;
+                }
 
-                // Logo хранится как "/agents/agent_1.png"
-                // Итоговый путь: "/Resources/agents/agent_1.png"
-                return "/Resources" + Logo;
+                return Logo;
             }
         }
-
-        public string AgentTypeName => AgentType != null ? AgentType.Title : "";
-
         public int SalesForYear
         {
             get
             {
                 int sales = 0;
-                if (ProductSale != null)
+                foreach (ProductSale p in ProductSale)
                 {
-                    foreach (var productSale in ProductSale)
-                    {
-                        sales += productSale.ProductCount;
-                    }
+                    //TimeSpan differenceWithoutTime = DateTime.Today.Date - p.SaleDate.Date;
+                    //if ((int)differenceWithoutTime.TotalDays <= 365)
+                    sales += p.ProductCount;
                 }
                 return sales;
             }
         }
-
         public decimal Sales
         {
             get
             {
                 decimal s = 0;
-                if (ProductSale != null)
+                foreach (ProductSale p in ProductSale)
                 {
-                    foreach (var p in ProductSale)
-                    {
-                        if (p.Product != null)
-                        {
-                            s += p.ProductCount * p.Product.MinCostForAgent;
-                        }
-                    }
+                    s += p.Stoimost;
                 }
                 return s;
             }
         }
-
         public int Discount
         {
             get
             {
+
+
+
                 if (this.Sales >= 500000)
                     return 25;
                 if (this.Sales >= 150000)
@@ -91,17 +87,19 @@ namespace Fatkhlislamov_Glazki_save
                     return 10;
                 if (this.Sales >= 10000)
                     return 5;
-
                 return 0;
             }
         }
-
-        public string Address { get; set; }
-        public int Priority { get; set; }
-        public string DirectorName { get; set; }
-        public string INN { get; set; }
-        public string KPP { get; set; }
-    
+        public string FonStyle
+        {
+            get
+            {
+                if (Discount >= 25)
+                    return "LightGreen";
+                else
+                    return "White";
+            }
+        }
         public virtual AgentType AgentType { get; set; }
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
         public virtual ICollection<AgentPriorityHistory> AgentPriorityHistory { get; set; }
@@ -111,3 +109,4 @@ namespace Fatkhlislamov_Glazki_save
         public virtual ICollection<Shop> Shop { get; set; }
     }
 }
+

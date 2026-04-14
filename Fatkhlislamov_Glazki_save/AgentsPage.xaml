@@ -64,7 +64,15 @@
                                 <ColumnDefinition Width="120"/>
                             </Grid.ColumnDefinitions>
 
-                            <Image Grid.Row="0" Grid.Column="0" Grid.RowSpan="4" Height="90" Width="100" Stretch="Uniform" Margin="8" Source="{Binding LogoPath}"/>
+                            <Image Width="130" Grid.Column="0" Grid.Row="0" Grid.RowSpan="4" Stretch="Uniform" HorizontalAlignment="Center">
+                                <Image.Source>
+                                    <Binding Path="AgentPhotoPath">
+                                        <Binding.TargetNullValue>
+                                            <ImageSource>Resources/picture.png</ImageSource>
+                                        </Binding.TargetNullValue>
+                                    </Binding>
+                                </Image.Source>
+                            </Image>
 
                             <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Margin="5,5,5,2">
                                 <TextBlock Text="{Binding AgentTypeName}" FontSize="16"/>
@@ -92,5 +100,36 @@
             </ListView.ItemTemplate>
         </ListView>
 
+        <!-- Навигация точь-в-точь через ListBox как у друга -->
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,2,0,2">
+            <Button Name="LeftDirButton" Content="&lt;" Width="24" Height="24" Background="#C273FF" Foreground="Black" BorderBrush="Black" BorderThickness="0.5" FontSize="16" Click="LeftDirButton_Click" Cursor="Hand"/>
+
+            <ListBox Name="PageListBox" SelectionChanged="PageListBox_SelectionChanged" BorderThickness="0" Background="Transparent" VerticalAlignment="Center" Margin="2,0">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <VirtualizingStackPanel Orientation="Horizontal"/>
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Padding" Value="5,0"/>
+                        <Setter Property="FontSize" Value="14"/>
+                        <Setter Property="Cursor" Value="Hand"/>
+                        <Setter Property="VerticalAlignment" Value="Center"/>
+                        <Style.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter Property="BorderBrush" Value="LightGray"/>
+                                <Setter Property="BorderThickness" Value="1"/>
+                                <Setter Property="Background" Value="Transparent"/>
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+            </ListBox>
+
+            <Button Name="RightDirButton" Content="&gt;" Width="24" Height="24" Background="#C273FF" Foreground="Black" BorderBrush="Black" BorderThickness="0.5" FontSize="16" Click="RightDirButton_Click" Cursor="Hand"/>
+        </StackPanel>
+
     </Grid>
 </Page>
+

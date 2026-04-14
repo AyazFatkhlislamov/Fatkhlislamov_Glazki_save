@@ -11,12 +11,17 @@ namespace Fatkhlislamov_Glazki_save
     {
         private List<Agent> _allAgents = new List<Agent>();
 
+        // Переменные точь-в-точь как у друга
+        private List<Agent> _filteredAgents;
+        private int pageSize = 10;
+        private int currentPage = 1;
+
         public AgentsPage()
         {
             InitializeComponent();
-            CBSort.SelectedIndex = 0;   
-            LoadAgentTypesFilter();    
-            UpdateAgentList();        
+            CBSort.SelectedIndex = 0;
+            LoadAgentTypesFilter();
+            UpdateAgentList();
         }
 
         private void LoadAgentTypesFilter()
@@ -58,6 +63,8 @@ namespace Fatkhlislamov_Glazki_save
         {
             if (_allAgents == null) return;
             IEnumerable<Agent> agents = _allAgents;
+
+            //-ПОИСК
             string searchText = TBSearch?.Text?.Trim().ToLower() ?? "";
             if (!string.IsNullOrEmpty(searchText))
             {
@@ -68,6 +75,7 @@ namespace Fatkhlislamov_Glazki_save
                 );
             }
 
+            //-ФИЛЬТРАЦИЯ
             if (CBFiltr?.SelectedIndex > 0 && CBFiltr.SelectedItem is ComboBoxItem selectedType)
             {
                 string typeName = selectedType.Content?.ToString() ?? "";
@@ -77,48 +85,73 @@ namespace Fatkhlislamov_Glazki_save
                 }
             }
 
-            string sortValue = (CBSort?.SelectedItem as TextBlock)?.Text ?? "";
+            //---
+            // СОРТИРОВКА CBSort
+            if (CBSort.SelectedIndex == 1) agents = agents.OrderBy(a => a.Title);
+            if (CBSort.SelectedIndex == 2) agents = agents.OrderByDescending(a => a.Title);
+            if (CBSort.SelectedIndex == 3) agents = agents.OrderBy(a => a.Discount);
+            if (CBSort.SelectedIndex == 4) agents = agents.OrderByDescending(a => a.Discount);
+            if (CBSort.SelectedIndex == 5) agents = agents.OrderBy(a => a.Priority);
+            if (CBSort.SelectedIndex == 6) agents = agents.OrderByDescending(a => a.Priority);
+            //---
 
-            switch (sortValue)
+            // Сохраняем в переменную друга и вызываем его метод
+            _filteredAgents = agents.ToList();
+            currentPage = 1;
+            ChangePage();
+        }
+
+        // МЕТОД ДРУГА
+        private void ChangePage()
+        {
+            if (_filteredAgents == null) return;
+
+            PageListBox.Items.Clear();
+
+            int totalPages = (_filteredAgents.Count + pageSize - 1) / pageSize;
+
+            for (int i = 1; i <= totalPages; i++)
             {
-                case "наименование по возрастанию":
-                    agents = agents.OrderBy(a => a.Title);
-                    break;
-                case "наименование по убыванию":
-                    agents = agents.OrderByDescending(a => a.Title);
-                    break;
-                case "скидка по возрастанию":
-                    agents = agents.OrderBy(a => a.Discount);
-                    break;
-                case "скидка по убыванию":
-                    agents = agents.OrderByDescending(a => a.Discount);
-                    break;
-                case "приоритет по возрастанию":
-                    agents = agents.OrderBy(a => a.Priority);
-                    break;
-                case "приоритет по убыванию":
-                    agents = agents.OrderByDescending(a => a.Priority);
-                    break;
+                PageListBox.Items.Add(i);
             }
 
-            var resultList = agents.ToList();
-            AgentListView.ItemsSource = resultList;
+            PageListBox.SelectedItem = currentPage;
 
+            var agentsPage = _filteredAgents.Skip((currentPage - 1) * pageSize).Take(pageSize).ToList();
+            AgentListView.ItemsSource = agentsPage;
         }
 
-        private void TBSearch_TextChanged(object sender, TextChangedEventArgs e)
+        // КНОПКИ И СОБЫТИЯ ДРУГА
+        private void LeftDirButton_Click(object sender, RoutedEventArgs e)
         {
-            ApplyFilters();
+            if (currentPage > 1)
+            {
+                currentPage--;
+                ChangePage();
+            }
         }
 
-        private void CBSort_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private void RightDirButton_Click(object sender, RoutedEventArgs e)
         {
-            ApplyFilters();
+            int totalPages = (_filteredAgents.Count + pageSize - 1) / pageSize;
+            if (currentPage < totalPages)
+            {
+                currentPage++;
+                ChangePage();
+            }
         }
 
-        private void CBFiltr_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private void PageListBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            ApplyFilters();
+            if (PageListBox.SelectedItem is int page && page != currentPage)
+            {
+                currentPage = page;
+                ChangePage();
+            }
         }
+
+        private void TBSearch_TextChanged(object sender, TextChangedEventArgs e) => ApplyFilters();
+        private void CBSort_SelectionChanged(object sender, SelectionChangedEventArgs e) => ApplyFilters();
+        private void CBFiltr_SelectionChanged(object sender, SelectionChangedEventArgs e) => ApplyFilters();
     }
 }
